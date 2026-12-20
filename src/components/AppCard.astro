@@ -1,0 +1,19 @@
+---
+import type { CollectionEntry } from 'astro:content';
+
+interface Props {
+  app: CollectionEntry<'apps'>;
+}
+
+const { app } = Astro.props;
+const href = `/apps/${app.id}/`;
+---
+
+<article class="card app-card">
+  <p class="card-meta">{app.data.version} · {app.data.status}</p>
+  <h3 class="card-title"><a class="card-title-link" href={href}>{app.data.title}</a></h3>
+  <p class="card-text">{app.data.tagline}</p>
+  <div class="card-foot">
+    <a class="text-link" href={href} aria-label={`${app.data.title} 자세히 보기`}>자세히 보기 ›</a>
+  </div>
+</article>

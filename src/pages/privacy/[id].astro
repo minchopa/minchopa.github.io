@@ -1,0 +1,39 @@
+---
+import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { site } from '../../config/site';
+import Layout from '../../layouts/Layout.astro';
+import { isoDate } from '../../lib/format';
+
+export async function getStaticPaths() {
+  const documents = await getCollection('privacy');
+  return documents.map((document) => ({
+    params: { id: document.id },
+    props: { document },
+  }));
+}
+
+interface Props {
+  document: CollectionEntry<'privacy'>;
+}
+
+const { document } = Astro.props;
+const { Content } = await render(document);
+const effective = isoDate(document.data.effectiveDate);
+---
+
+<Layout
+  title={`${document.data.title} — ${site.name}`}
+  description={`${document.data.title} (시행일 ${effective})`}
+>
+  <div class="container">
+    <div class="doc-banner">
+      <p class="eyebrow">{document.data.title}</p>
+      <p class="effective-date">시행일 <time datetime={effective}>{effective}</time></p>
+    </div>
+    <article class="doc-card">
+      <div class="prose">
+        <Content />
+      </div>
+    </article>
+  </div>
+</Layout>

@@ -1,0 +1,84 @@
+---
+import { getCollection } from 'astro:content';
+import AppCard from '../components/AppCard.astro';
+import { site } from '../config/site';
+import Layout from '../layouts/Layout.astro';
+import { formatDate, isoDate, kindLabel } from '../lib/format';
+
+const apps = (await getCollection('apps', ({ data }) => data.published)).sort(
+  (a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, 'ko'),
+);
+const featured = apps.find((app) => app.data.featured);
+const notes = (await getCollection('notes', ({ data }) => data.published))
+  .sort(
+    (a, b) =>
+      b.data.date.valueOf() - a.data.date.valueOf() ||
+      a.data.title.localeCompare(b.data.title, 'ko'),
+  )
+  .slice(0, 5);
+---
+
+<Layout>
+  <div class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero-eyebrow">{site.hero.eyebrow}</p>
+      <h1 id="hero-title" class="hero-title">{site.hero.heading}</h1>
+      <p class="hero-lead">{site.hero.body}</p>
+      <div class="cta-row">
+        {featured && (
+          <a class="btn btn-primary" href={`/apps/${featured.id}/`}>{featured.data.title} 살펴보기</a>
+        )}
+        <a class="btn btn-outline" href="/privacy/kirok/">개인정보처리방침</a>
+      </div>
+    </section>
+
+    {featured && (
+      <section aria-labelledby="featured-title">
+        <div class="feature-tile">
+          <p class="feature-kicker">Featured App</p>
+          <h2 id="featured-title" class="feature-title">{featured.data.title}</h2>
+          <p class="feature-text">{featured.data.tagline}</p>
+          <div class="feature-actions">
+            <a class="btn btn-primary btn-compact" href={`/apps/${featured.id}/`}>자세히 보기</a>
+            {featured.data.privacy && (
+              <a class="dark-link" href={featured.data.privacy}>개인정보처리방침 ›</a>
+            )}
+          </div>
+        </div>
+      </section>
+    )}
+
+    <section id="projects" class="home-section" aria-labelledby="projects-title">
+      <h2 id="projects-title" class="section-title">프로젝트</h2>
+      {apps.length > 0 ? (
+        <div class="grid">
+          {apps.map((app) => <AppCard app={app} />)}
+        </div>
+      ) : (
+        <p class="empty-card">아직 공개된 프로젝트가 없습니다.</p>
+      )}
+    </section>
+
+    <section class="home-section" aria-labelledby="recent-title">
+      <div class="section-head">
+        <h2 id="recent-title" class="section-title">최근 기록</h2>
+        {notes.length > 0 && <a class="text-link" href="/notes/">전체 보기 ›</a>}
+      </div>
+      {notes.length > 0 ? (
+        <div class="list-card">
+          {notes.map((note) => (
+            <a class="list-row" href={`/notes/${note.id}/`}>
+              <span class="list-main">
+                <span class="pill-tag">{kindLabel(note.data.kind)}</span>
+                <span class="list-title">{note.data.title}</span>
+              </span>
+              <time class="list-date" datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time>
+            </a>
+          ))}
+        </div>
+      ) : (
+        <p class="empty-card">아직 공개된 기록이 없습니다.</p>
+      )}
+    </section>
+  </div>
+</Layout>
