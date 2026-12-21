@@ -1,45 +1,56 @@
 ---
-import { getCollection, getEntry, render, type CollectionEntry } from 'astro:content';
+import { getEntry, render } from 'astro:content';
 import { site } from '../../config/site';
 import Layout from '../../layouts/Layout.astro';
 import { formatDate, isoDate, kindLabel } from '../../lib/format';
+import { getSiteApps, getSiteNotes } from '../../lib/site-data';
 
 export async function getStaticPaths() {
-  const notes = await getCollection('notes', ({ data }) => data.published);
+  const notes = await getSiteNotes();
   return notes.map((note) => ({
     params: { id: note.id },
-    props: { note },
   }));
 }
 
-interface Props {
-  note: CollectionEntry<'notes'>;
-}
+const { id } = Astro.params;
+const notes = await getSiteNotes();
+const note = notes.find((entry) => entry.id === id);
+if (!note) throw new Error(`공개 기록을 찾을 수 없습니다: ${id}`);
 
-const { note } = Astro.props;
-const { Content } = await render(note);
-const linkedApp = note.data.app ? await getEntry('apps', note.data.app) : undefined;
-const app = linkedApp?.data.published ? linkedApp : undefined;
-const description = note.data.summary ?? `${note.data.title} — ${site.title}`;
+const entry =
+  note.source === 'local'
+    ? await getEntry('notes', note.id)
+    : await getEntry('githubReleases', note.id);
+if (!entry) throw new Error(`공개 기록 본문을 찾을 수 없습니다: ${id}`);
+const { Content } = await render(entry);
+
+const apps = await getSiteApps();
+const app = note.app ? apps.find((entry) => entry.id === note.app) : undefined;
+const description = note.summary ?? `${note.title} — ${site.title}`;
 ---
 
-<Layout title={`${note.data.title} — ${site.name}`} description={description}>
+<Layout title={`${note.title} — ${site.name}`} description={description}>
   <div class="container">
     <p class="back-link"><a class="text-link" href="/notes/">‹ 기록 목록</a></p>
     <article class="doc-card">
       <header class="note-head">
         <p class="note-meta">
-          <span class="pill-tag">{kindLabel(note.data.kind)}</span>
-          <time datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time>
+          <span class="pill-tag">{kindLabel(note.kind)}</span>
+          <time datetime={isoDate(note.date)}>{formatDate(note.date)}</time>
           {app && (
-            <span>· <a href={`/apps/${app.id}/`}>{app.data.title}</a></span>
+            <span>· <a href={`/apps/${app.id}/`}>{app.title}</a></span>
           )}
         </p>
-        <h1 class="page-title">{note.data.title}</h1>
+        <h1 class="page-title">{note.title}</h1>
       </header>
       <div class="prose">
         <Content />
       </div>
+      {note.releaseUrl && (
+        <p class="note-source">
+          <a class="text-link" href={note.releaseUrl} target="_blank" rel="noopener noreferrer">GitHub 릴리스 페이지에서 보기 ›</a>
+        </p>
+      )}
     </article>
   </div>
 </Layout>

@@ -1,60 +1,80 @@
 ---
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { getEntry, render } from 'astro:content';
 import { site } from '../../config/site';
 import Layout from '../../layouts/Layout.astro';
 import { formatDate, isoDate } from '../../lib/format';
+import { getSiteApps, getSiteNotes } from '../../lib/site-data';
 
 export async function getStaticPaths() {
-  const apps = await getCollection('apps', ({ data }) => data.published);
+  const apps = await getSiteApps();
   return apps.map((app) => ({
     params: { id: app.id },
-    props: { app },
   }));
 }
 
-interface Props {
-  app: CollectionEntry<'apps'>;
-}
+const { id } = Astro.params;
+const apps = await getSiteApps();
+const app = apps.find((entry) => entry.id === id);
+if (!app) throw new Error(`공개 앱을 찾을 수 없습니다: ${id}`);
 
-const { app } = Astro.props;
-const { Content } = await render(app);
-const relatedNotes = (
-  await getCollection(
-    'notes',
-    ({ data }) => data.published && data.app === app.id,
-  )
-).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const localEntry = app.source === 'local' ? await getEntry('apps', app.id) : undefined;
+const rendered = localEntry ? await render(localEntry) : undefined;
+const LocalContent = rendered?.Content;
+const relatedNotes = (await getSiteNotes()).filter((note) => note.app === app.id);
 
-const badgeLetter = app.data.title.trim().charAt(0).toUpperCase();
-const highlights = app.data.highlights ?? [];
+const badgeLetter = app.title.trim().charAt(0).toUpperCase();
+const eyebrow = app.version || 'GitHub';
+const metaLine = [app.version, app.status].filter(Boolean).join(' · ');
 ---
 
-<Layout title={`${app.data.title} — ${site.name}`} description={app.data.tagline}>
+<Layout title={`${app.title} — ${site.name}`} description={app.tagline}>
   <div class="container">
     <section class="app-header" aria-labelledby="app-title">
       <div class="app-badge" aria-hidden="true">{badgeLetter}</div>
-      <p class="eyebrow">{app.data.version}</p>
-      <h1 id="app-title" class="app-title">{app.data.title}</h1>
-      <p class="app-tagline">{app.data.tagline}</p>
+      <p class="eyebrow">{eyebrow}</p>
+      <h1 id="app-title" class="app-title">{app.title}</h1>
+      <p class="app-tagline">{app.tagline}</p>
+      {app.release && (
+        <p class="app-release">
+          <span>최신 릴리스 <strong>{app.release.tag}</strong></span>
+          <span aria-hidden="true">·</span>
+          <time datetime={isoDate(app.release.publishedAt)}>{formatDate(app.release.publishedAt)}</time>
+          <span aria-hidden="true">·</span>
+          <a href={app.release.url} target="_blank" rel="noopener noreferrer">GitHub 릴리스 ›</a>
+        </p>
+      )}
+      {app.topics.length > 0 && (
+        <ul class="topic-list" aria-label="GitHub 토픽">
+          {app.topics.map((topic) => <li class="pill-tag">{topic}</li>)}
+        </ul>
+      )}
       <div class="cta-row">
-        {app.data.playUrl ? (
-          <a class="btn btn-primary" href={app.data.playUrl} target="_blank" rel="noopener noreferrer">Google Play에서 받기</a>
-        ) : (
+        {app.playUrl ? (
+          <a class="btn btn-primary" href={app.playUrl} target="_blank" rel="noopener noreferrer">Google Play에서 받기</a>
+        ) : app.source === 'local' ? (
           <button class="btn btn-primary" type="button" disabled>Google Play에서 받기</button>
+        ) : (
+          <a class="btn btn-primary" href={app.repo} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
         )}
-        <a class="btn btn-outline" href={app.data.repo} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
-        {app.data.privacy && (
-          <a class="btn btn-outline" href={app.data.privacy}>개인정보처리방침</a>
+        {app.source !== 'github' || app.playUrl ? (
+          <a class="btn btn-outline" href={app.repo} target="_blank" rel="noopener noreferrer">GitHub 저장소</a>
+        ) : null}
+        {app.homepage && (
+          <a class="btn btn-outline" href={app.homepage} target="_blank" rel="noopener noreferrer">홈페이지</a>
+        )}
+        {app.privacy && (
+          <a class="btn btn-outline" href={app.privacy}>개인정보처리방침</a>
         )}
       </div>
-      {!app.data.playUrl && <p class="availability">{app.data.status}</p>}
+      {app.source === 'local' && !app.playUrl && <p class="availability">{app.status}</p>}
+      {app.source === 'github' && <p class="availability">{metaLine || 'GitHub 공개 프로젝트'}</p>}
     </section>
 
-    {highlights.length > 0 && (
+    {app.highlights.length > 0 && (
       <section class="detail-section" aria-labelledby="features-title">
         <h2 id="features-title" class="section-title">주요 기능</h2>
         <div class="grid">
-          {highlights.map((highlight, index) => (
+          {app.highlights.map((highlight, index) => (
             <article class="card">
               <p class="card-meta">{String(index + 1).padStart(2, '0')}</p>
               <h3 class="card-title">{highlight.title}</h3>
@@ -67,7 +87,29 @@ const highlights = app.data.highlights ?? [];
 
     <div class="prose-card">
       <div class="prose">
-        <Content />
+        {LocalContent ? (
+          <LocalContent />
+        ) : (
+          <>
+            <h2>{app.title} 소개</h2>
+            <p>{app.tagline}</p>
+            {app.homepage && (
+              <p><a href={app.homepage} target="_blank" rel="noopener noreferrer">프로젝트 홈페이지</a></p>
+            )}
+            {app.release && (
+              <>
+                <h2>최신 릴리스 {app.release.tag}</h2>
+                <p>{app.release.summary}</p>
+                <p>
+                  <a href={app.release.url} target="_blank" rel="noopener noreferrer">GitHub 릴리스에서 전체 내용 보기</a>
+                </p>
+              </>
+            )}
+            <p>
+              <a href={app.repo} target="_blank" rel="noopener noreferrer">GitHub 저장소에서 보기</a>
+            </p>
+          </>
+        )}
       </div>
     </div>
 
@@ -77,8 +119,8 @@ const highlights = app.data.highlights ?? [];
         <div class="list-card">
           {relatedNotes.map((note) => (
             <a class="list-row" href={`/notes/${note.id}/`}>
-              <span class="list-title">{note.data.title}</span>
-              <time class="list-date" datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time>
+              <span class="list-title">{note.title}</span>
+              <time class="list-date" datetime={isoDate(note.date)}>{formatDate(note.date)}</time>
             </a>
           ))}
         </div>

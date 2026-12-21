@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '0 0,12 * * *'
 
 permissions:
   contents: read
@@ -24,6 +26,8 @@ jobs:
         uses: withastro/action@v6
         with:
           node-version: 24
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   deploy:
     needs: build
     runs-on: ubuntu-latest

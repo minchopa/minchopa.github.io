@@ -1,35 +1,45 @@
 ---
-import { getCollection, render, type CollectionEntry } from 'astro:content';
+import { getEntry, render } from 'astro:content';
 import { site } from '../../config/site';
 import Layout from '../../layouts/Layout.astro';
 import { isoDate } from '../../lib/format';
+import { getSitePrivacyDocs } from '../../lib/site-data';
 
 export async function getStaticPaths() {
-  const documents = await getCollection('privacy');
+  const documents = await getSitePrivacyDocs();
   return documents.map((document) => ({
     params: { id: document.id },
-    props: { document },
   }));
 }
 
-interface Props {
-  document: CollectionEntry<'privacy'>;
-}
+const { id } = Astro.params;
+const documents = await getSitePrivacyDocs();
+const document = documents.find((entry) => entry.id === id);
+if (!document) throw new Error(`공개 개인정보처리방침을 찾을 수 없습니다: ${id}`);
 
-const { document } = Astro.props;
-const { Content } = await render(document);
-const effective = isoDate(document.data.effectiveDate);
+const entry =
+  document.sourceKind === 'local'
+    ? await getEntry('privacy', document.id)
+    : await getEntry('remotePrivacy', document.id);
+if (!entry) throw new Error(`개인정보처리방침 본문을 찾을 수 없습니다: ${id}`);
+const { Content } = await render(entry);
+const effective = document.effectiveDate ? isoDate(document.effectiveDate) : undefined;
 ---
 
 <Layout
-  title={`${document.data.title} — ${site.name}`}
-  description={`${document.data.title} (시행일 ${effective})`}
+  title={`${document.title} — ${site.name}`}
+  description={`${document.title}${effective ? ` (시행일 ${effective})` : ''}`}
 >
   <div class="container">
     <div class="doc-banner">
-      <p class="eyebrow">{document.data.title}</p>
-      <p class="effective-date">시행일 <time datetime={effective}>{effective}</time></p>
+      <p class="eyebrow">{document.title}</p>
+      {effective && <p class="effective-date">시행일 <time datetime={effective}>{effective}</time></p>}
     </div>
+    {document.sourceKind === 'remote' && document.sourceUrl && (
+      <p class="doc-source">
+        원본: <a href={document.sourceUrl} target="_blank" rel="noopener noreferrer">{document.source}</a>
+      </p>
+    )}
     <article class="doc-card">
       <div class="prose">
         <Content />

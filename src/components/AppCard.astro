@@ -1,19 +1,28 @@
 ---
-import type { CollectionEntry } from 'astro:content';
+import type { SiteApp } from '../lib/site-data';
+import { formatDate, isoDate } from '../lib/format';
 
 interface Props {
-  app: CollectionEntry<'apps'>;
+  app: SiteApp;
 }
 
 const { app } = Astro.props;
 const href = `/apps/${app.id}/`;
+const meta = [app.version, app.status].filter(Boolean).join(' · ');
 ---
 
 <article class="card app-card">
-  <p class="card-meta">{app.data.version} · {app.data.status}</p>
-  <h3 class="card-title"><a class="card-title-link" href={href}>{app.data.title}</a></h3>
-  <p class="card-text">{app.data.tagline}</p>
+  <p class="card-meta">{meta}</p>
+  <h3 class="card-title"><a class="card-title-link" href={href}>{app.title}</a></h3>
+  <p class="card-text">{app.tagline}</p>
+  {app.release && (
+    <p class="card-release">
+      <time datetime={isoDate(app.release.publishedAt)}>{formatDate(app.release.publishedAt)}</time>
+      <span aria-hidden="true">·</span>
+      <a class="text-link" href={app.release.url} target="_blank" rel="noopener noreferrer">릴리스 보기 ›</a>
+    </p>
+  )}
   <div class="card-foot">
-    <a class="text-link" href={href} aria-label={`${app.data.title} 자세히 보기`}>자세히 보기 ›</a>
+    <a class="text-link" href={href} aria-label={`${app.title} 자세히 보기`}>자세히 보기 ›</a>
   </div>
 </article>

@@ -534,11 +534,31 @@ a {
 
 .feature-text {
   max-width: 460px;
-  margin: 0 auto 22px;
+  margin: 0 auto 20px;
   color: var(--dark-tile-muted);
   font-size: var(--type-body-size);
   line-height: 1.5;
   word-break: keep-all;
+}
+
+.feature-release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: -10px auto 20px;
+  color: var(--dark-tile-muted);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  line-height: var(--type-caption-line);
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.feature-release strong {
+  color: var(--dark-tile-fg);
+  font-weight: 600;
 }
 
 .feature-actions {
@@ -560,6 +580,11 @@ a {
 
 .dark-link:hover {
   text-decoration: underline;
+}
+
+.feature-release .dark-link {
+  font-size: inherit;
+  font-weight: 600;
 }
 
 .home-section {
@@ -644,6 +669,23 @@ a {
   letter-spacing: -0.01em;
   word-break: keep-all;
   overflow-wrap: break-word;
+}
+
+.card-release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.card-release .text-link {
+  font-size: inherit;
+  line-height: inherit;
 }
 
 .card-foot {
@@ -821,11 +863,58 @@ a {
 
 .app-tagline {
   max-width: 500px;
-  margin: 0 auto 24px;
+  margin: 0 auto 16px;
   color: var(--muted);
   font-size: var(--type-body-size);
   line-height: 1.5;
   word-break: keep-all;
+}
+
+.app-release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0 auto 18px;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  line-height: var(--type-caption-line);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-release strong {
+  color: var(--fg);
+  font-weight: 600;
+}
+
+.app-release a {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 3px;
+}
+
+.app-release a:hover {
+  text-decoration: underline;
+}
+
+.topic-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 620px;
+  margin: 0 auto 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.topic-list .pill-tag {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .availability {
@@ -895,6 +984,23 @@ a {
 
 .effective-date time {
   color: var(--fg);
+}
+
+.doc-source {
+  margin: -4px 4px 14px;
+  color: var(--muted);
+  font-size: var(--type-caption-size);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.doc-source a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+.doc-source a:hover {
+  text-decoration: underline;
 }
 
 .prose {
@@ -1059,6 +1165,12 @@ a {
 
 .note-head .note-meta a:hover {
   text-decoration: underline;
+}
+
+.note-source {
+  margin: 24px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--hairline);
 }
 
 .not-found {

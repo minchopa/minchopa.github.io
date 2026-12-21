@@ -1,21 +1,13 @@
 ---
-import { getCollection } from 'astro:content';
 import AppCard from '../components/AppCard.astro';
 import { site } from '../config/site';
 import Layout from '../layouts/Layout.astro';
 import { formatDate, isoDate, kindLabel } from '../lib/format';
+import { getSiteApps, getSiteNotes } from '../lib/site-data';
 
-const apps = (await getCollection('apps', ({ data }) => data.published)).sort(
-  (a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title, 'ko'),
-);
-const featured = apps.find((app) => app.data.featured);
-const notes = (await getCollection('notes', ({ data }) => data.published))
-  .sort(
-    (a, b) =>
-      b.data.date.valueOf() - a.data.date.valueOf() ||
-      a.data.title.localeCompare(b.data.title, 'ko'),
-  )
-  .slice(0, 5);
+const apps = await getSiteApps();
+const featured = apps.find((app) => app.featured);
+const notes = (await getSiteNotes()).slice(0, 5);
 ---
 
 <Layout>
@@ -26,7 +18,7 @@ const notes = (await getCollection('notes', ({ data }) => data.published))
       <p class="hero-lead">{site.hero.body}</p>
       <div class="cta-row">
         {featured && (
-          <a class="btn btn-primary" href={`/apps/${featured.id}/`}>{featured.data.title} 살펴보기</a>
+          <a class="btn btn-primary" href={`/apps/${featured.id}/`}>{featured.title} 살펴보기</a>
         )}
         <a class="btn btn-outline" href="/privacy/kirok/">개인정보처리방침</a>
       </div>
@@ -36,12 +28,21 @@ const notes = (await getCollection('notes', ({ data }) => data.published))
       <section aria-labelledby="featured-title">
         <div class="feature-tile">
           <p class="feature-kicker">Featured App</p>
-          <h2 id="featured-title" class="feature-title">{featured.data.title}</h2>
-          <p class="feature-text">{featured.data.tagline}</p>
+          <h2 id="featured-title" class="feature-title">{featured.title}</h2>
+          <p class="feature-text">{featured.tagline}</p>
+          {featured.release && (
+            <p class="feature-release">
+              <strong>{featured.release.tag}</strong>
+              <span aria-hidden="true">·</span>
+              <time datetime={isoDate(featured.release.publishedAt)}>{formatDate(featured.release.publishedAt)}</time>
+              <span aria-hidden="true">·</span>
+              <a class="dark-link" href={featured.release.url} target="_blank" rel="noopener noreferrer">릴리스 노트 ›</a>
+            </p>
+          )}
           <div class="feature-actions">
             <a class="btn btn-primary btn-compact" href={`/apps/${featured.id}/`}>자세히 보기</a>
-            {featured.data.privacy && (
-              <a class="dark-link" href={featured.data.privacy}>개인정보처리방침 ›</a>
+            {featured.privacy && (
+              <a class="dark-link" href={featured.privacy}>개인정보처리방침 ›</a>
             )}
           </div>
         </div>
@@ -69,10 +70,10 @@ const notes = (await getCollection('notes', ({ data }) => data.published))
           {notes.map((note) => (
             <a class="list-row" href={`/notes/${note.id}/`}>
               <span class="list-main">
-                <span class="pill-tag">{kindLabel(note.data.kind)}</span>
-                <span class="list-title">{note.data.title}</span>
+                <span class="pill-tag">{kindLabel(note.kind)}</span>
+                <span class="list-title">{note.title}</span>
               </span>
-              <time class="list-date" datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time>
+              <time class="list-date" datetime={isoDate(note.date)}>{formatDate(note.date)}</time>
             </a>
           ))}
         </div>

@@ -4,6 +4,7 @@ date: 2026-12-20
 kind: release
 app: kirok
 summary: 이 폰 전사가 앱 안의 Rust 디코더(Symphonia)로 AAC-LC · MP3 · WAV · FLAC 파일을 더 빠르게 처리합니다.
+releaseTag: v0.8.0
 published: true
 ---
 

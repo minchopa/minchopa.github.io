@@ -1,14 +1,10 @@
 ---
-import { getCollection } from 'astro:content';
 import { site } from '../../config/site';
 import Layout from '../../layouts/Layout.astro';
 import { formatDate, isoDate, kindLabel } from '../../lib/format';
+import { getSiteNotes } from '../../lib/site-data';
 
-const notes = (await getCollection('notes', ({ data }) => data.published)).sort(
-  (a, b) =>
-    b.data.date.valueOf() - a.data.date.valueOf() ||
-    a.data.title.localeCompare(b.data.title, 'ko'),
-);
+const notes = await getSiteNotes();
 ---
 
 <Layout
@@ -27,13 +23,13 @@ const notes = (await getCollection('notes', ({ data }) => data.published)).sort(
         {notes.map((note) => (
           <article class="note-card">
             <p class="note-meta">
-              <span class="pill-tag">{kindLabel(note.data.kind)}</span>
-              <time datetime={isoDate(note.data.date)}>{formatDate(note.data.date)}</time>
+              <span class="pill-tag">{kindLabel(note.kind)}</span>
+              <time datetime={isoDate(note.date)}>{formatDate(note.date)}</time>
             </p>
-            <h2 class="card-title"><a class="card-title-link" href={`/notes/${note.id}/`}>{note.data.title}</a></h2>
-            {note.data.summary && <p class="card-text">{note.data.summary}</p>}
+            <h2 class="card-title"><a class="card-title-link" href={`/notes/${note.id}/`}>{note.title}</a></h2>
+            {note.summary && <p class="card-text">{note.summary}</p>}
             <div class="card-foot">
-              <a class="text-link" href={`/notes/${note.id}/`} aria-label={`${note.data.title} 읽어 보기`}>읽어 보기 ›</a>
+              <a class="text-link" href={`/notes/${note.id}/`} aria-label={`${note.title} 읽어 보기`}>읽어 보기 ›</a>
             </div>
           </article>
         ))}

@@ -1,6 +1,6 @@
 # minchopa.github.io
 
-`https://minchopa.github.io`에 배포할 정적 개인 홈페이지입니다. Astro 정적 출력과 순수 CSS로 만듭니다.
+`https://minchopa.github.io`에 배포할 정적 개인 홈페이지입니다. Astro 정적 출력과 순수 CSS로 만듭니다. 공개 GitHub 저장소의 최신 릴리스와 공개 앱 정보는 빌드 시 GitHub Public API로 자동 반영됩니다.
 
 ## 요구 사항
 
@@ -12,10 +12,12 @@
 ```sh
 npm ci
 npm run dev       # 개발 서버
-npm run build     # dist/ 생성
+npm run build     # dist/ 생성 (GitHub Public API 빌드 타임 조회)
 npm run preview   # dist/ 로컬 미리보기
 npm run check     # 링크·방침 일치·민감정보 검사
 ```
+
+`npm run build`는 빌드 타임에 GitHub Public API를 호출합니다. 환경 변수 `GITHUB_TOKEN`이 있으면 `Authorization: Bearer` 헤더를 붙이고, 없으면 무인증 공개 API를 호출합니다. 네트워크 오류나 rate limit이면 빌드를 실패시키지 않고 로컬 `src/content/` 데이터로 폴백합니다. 테스트용으로 `GITHUB_API_BASE` 환경 변수로 API 기본 주소를 바꿀 수 있습니다.
 
 `npm run check`는 `dist/`와 방침 원본을 읽으므로 `npm run build` 뒤에 실행합니다. 방침 원본은 기본으로 현재 저장소의 형제 폴더 `../kirok-release/PRIVACY_POLICY.md`를 읽고, 다른 위치라면 환경 변수 `PRIVACY_SOURCE`로 파일 경로를 지정합니다.
 
@@ -27,6 +29,9 @@ npm run check     # 링크·방침 일치·민감정보 검사
 | `src/content/apps/` | 앱 소개 마크다운 |
 | `src/content/notes/` | 기록·릴리스 노트 마크다운 |
 | `src/content/privacy/` | 개인정보처리방침 마크다운 |
+| `src/lib/github.ts` | GitHub Public API 조회, 공개 앱 선정, 최신 릴리스·방침 수집, 폴백 |
+| `src/lib/github-loaders.ts` | GitHub 자동 수집 데이터를 콘텐츠 컬렉션으로 적재 |
+| `src/lib/site-data.ts` | 로컬 콘텐츠와 GitHub 자동 수집 데이터 병합, 중복 제거 |
 | `src/content.config.ts` | 콘텐츠 컬렉션 로더와 zod 스키마 |
 | `src/config/site.ts` | 사이트 이름, 소개 문구, GitHub 사용자명, 문의 링크 |
 | `src/styles/global.css` | 디자인 토큰과 전체 스타일 |
@@ -41,12 +46,12 @@ npm run check     # 링크·방침 일치·민감정보 검사
 
 선택 필드: `playUrl`, `privacy`, `highlights`
 
-- `published: false` 항목은 홈 목록, 상세 경로, 사이트맵에 나오지 않습니다.
+- `published: false` 항목은 홈 목록, 상세 경로, 사이트맵에 나오지 않습니다. 공개 GitHub 저장소여도 자동 노출하지 않습니다.
 - `published: false`여도 파일은 공개 저장소에 그대로 남습니다. 비공개 프로젝트는 플래그를 쓰지 말고 저장소에 넣지 않습니다.
 - `playUrl`이 없으면 Google Play 버튼은 비활성 상태로 표시되고 `status` 문구가 안내로 붙습니다.
 - `privacy`에는 `/privacy/kirok/`처럼 사이트 안 방침 경로를 넣습니다.
 - `highlights`는 `title`과 `text`를 가진 항목 배열이며 앱 상세의 기능 카드가 됩니다.
-- 본문 마크다운은 앱 상세 페이지 아래에 그대로 렌더링됩니다.
+- 본문 마크다운은 앱 상세 페이지 아래에 그대로 렌더링됩니다. 최신 버전·릴리스 날짜·링크는 GitHub API 최신값이 우선합니다.
 
 ## 글 추가
 
@@ -54,9 +59,21 @@ npm run check     # 링크·방침 일치·민감정보 검사
 
 필수 필드: `title`, `date`, `kind`(`note` 또는 `release`), `published`
 
-선택 필드: `app`(연결할 앱 slug), `summary`
+선택 필드: `app`(연결할 앱 slug), `summary`, `releaseTag`, `releaseUrl`
 
 `published: false` 항목은 홈의 최근 기록, 기록 목록, 상세 경로, 사이트맵에 나오지 않습니다. 공개 저장소 노출 규칙은 앱과 같습니다.
+
+## 공개 앱·릴리스 자동 업데이트
+
+빌드 시 `src/lib/github.ts`가 `https://api.github.com/users/minchopa/repos?type=public&per_page=100&sort=updated`를 조회하고, 선정된 공개 저장소의 최신 비-드래프트 Release를 합칩니다. 이 과정은 무료 GitHub Actions 빌드 안에서만 실행됩니다.
+
+- 제외: `minchopa.github.io` 본인 저장소, `fork`, `archived`, `private` 저장소, 그리고 로컬 앱 파일이 `published: false`인 저장소.
+- 선정: 제외 뒤 ① `src/content/apps/<slug>.md`에 `published: true`로 등록된 앱, 또는 ② GitHub Release가 1개 이상이거나 저장소 topics에 `app` 또는 `homepage`가 있는 공개 저장소.
+- 기존 로컬 앱: 마크다운의 소개·기능·메타데이터는 유지하고 최신 버전·릴리스 날짜·릴리스 URL·첫 줄 요약만 GitHub API 최신값으로 바꿉니다. `kirok`의 로컬 개인정보처리방침 본문은 기존 파일을 그대로 유지합니다.
+- 신규 공개 앱: 로컬 마크다운이 없으면 저장소 이름·설명·topics·homepage·최신 Release로 홈 카드와 `/apps/<repo>/` 상세를 자동 생성합니다. 로컬 방침 파일이 없고 저장소 루트에 `PRIVACY_POLICY.md`가 있으면 빌드 시 가져와 `/privacy/<repo>/`를 생성하고 앱 상세에 연결합니다.
+- 최근 기록: 공개 앱의 최신 릴리스가 `/notes/<앱>-<태그>/` 항목으로 홈 최근 기록과 `/notes/`에 최신순으로 합쳐집니다. 같은 앱·태그의 로컬 릴리스 노트(`releaseTag`)가 있으면 로컬 글을 우선해 중복을 피합니다.
+- 공개 저장소의 새 앱을 노출하려면 저장소를 Public으로 공개하고 topics에 `app` 또는 `homepage`를 넣거나 Release를 발행하면 됩니다. 홈페이지 코드는 수정하지 않아도 됩니다.
+- API 실패·오프라인·rate limit 시에는 자동 수집 결과를 비우고 로컬 `src/content/` 앱·글·방침만으로 빌드합니다.
 
 ## 개인정보처리방침 갱신
 
@@ -72,7 +89,7 @@ npm run check     # 링크·방침 일치·민감정보 검사
 
 ## 배포
 
-`.github/workflows/deploy.yml`이 `main` 푸시와 수동 실행(`workflow_dispatch`) 시 공식 Astro 액션(`withastro/action@v6`)으로 빌드하고 `actions/deploy-pages@v5`로 GitHub Pages에 배포합니다. 권한은 `contents: read`, `pages: write`, `id-token: write`만 사용합니다.
+`.github/workflows/deploy.yml`은 `main` 푸시, 수동 실행(`workflow_dispatch`), 하루 2회 스케줄(`cron: '0 0,12 * * *'`, KST 09:00·21:00)에 공식 Astro 액션(`withastro/action@v6`)으로 빌드하고 `actions/deploy-pages@v5`로 GitHub Pages에 배포합니다. 빌드 스텝에는 `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`만 전달하며 별도 PAT는 쓰지 않습니다. 권한은 `contents: read`, `pages: write`, `id-token: write`만 사용합니다.
 
 처음 배포하려면 GitHub에 저장소를 만든 뒤 GitHub 저장소의 Settings > Pages > Build and deployment에서 Source를 GitHub Actions로 설정하고 `main` 브랜치를 푸시합니다. 로컬 구현과 커밋까지만 끝낸 상태이며 원격 저장소 생성과 푸시, 배포는 별도 승인 뒤에 진행합니다.
 
