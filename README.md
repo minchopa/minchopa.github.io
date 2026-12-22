@@ -92,7 +92,7 @@ npm run check     # 링크·방침 일치·민감정보 검사
 
 ## 배포
 
-`.github/workflows/deploy.yml`은 `main` 푸시, 수동 실행(`workflow_dispatch`), 하루 2회 스케줄(`cron: '0 0,12 * * *'`, KST 09:00·21:00)에 공식 Astro 액션(`withastro/action@v6`)으로 빌드하고 `actions/deploy-pages@v5`로 GitHub Pages에 배포합니다. 빌드 스텝에는 `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`만 전달하며 별도 PAT는 쓰지 않습니다. 권한은 `contents: read`, `pages: write`, `id-token: write`만 사용합니다.
+`.github/workflows/deploy.yml`은 `main` 푸시, 수동 실행(`workflow_dispatch`), 6시간마다 실행되는 스케줄(`cron: '0 */6 * * *'`, KST 03:00·09:00·15:00·21:00)에 공식 Astro 액션(`withastro/action@v6`)으로 빌드하고 `actions/deploy-pages@v5`로 GitHub Pages에 배포합니다. 빌드 스텝에는 `GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}`만 전달하며 별도 PAT는 쓰지 않습니다. 권한은 `contents: read`, `pages: write`, `id-token: write`만 사용합니다.
 
 새 저장소에 처음 배포할 때는 Settings > Pages > Build and deployment에서 Source를 GitHub Actions로 설정하고 `main` 브랜치를 푸시합니다.
 
