@@ -14,6 +14,7 @@ npm ci
 npm run dev       # 개발 서버
 npm run build     # dist/ 생성 (GitHub Public API 빌드 타임 조회)
 npm run preview   # dist/ 로컬 미리보기
+npm test          # README 변환 단위 테스트
 npm run check     # 링크·방침 일치·민감정보 검사
 ```
 
@@ -30,6 +31,7 @@ npm run check     # 링크·방침 일치·민감정보 검사
 | `src/content/notes/` | 기록·릴리스 노트 마크다운 |
 | `src/content/privacy/` | 개인정보처리방침 마크다운 |
 | `src/lib/github.ts` | GitHub Public API 조회, 공개 앱 선정, 최신 릴리스·방침 수집, 폴백 |
+| `src/lib/readme.ts` | 원격 README HTML 정화, 상대 주소의 GitHub 절대 주소 변환 |
 | `src/lib/github-loaders.ts` | GitHub 자동 수집 데이터를 콘텐츠 컬렉션으로 적재 |
 | `src/lib/site-data.ts` | 로컬 콘텐츠와 GitHub 자동 수집 데이터 병합, 중복 제거 |
 | `src/content.config.ts` | 콘텐츠 컬렉션 로더와 zod 스키마 |
@@ -44,11 +46,12 @@ npm run check     # 링크·방침 일치·민감정보 검사
 
 필수 필드: `title`, `tagline`, `version`, `status`, `repo`, `featured`, `published`, `order`
 
-선택 필드: `playUrl`, `privacy`, `highlights`
+선택 필드: `playUrl`, `downloadUrl`, `privacy`, `highlights`
 
 - `published: false` 항목은 홈 목록, 상세 경로, 사이트맵에 나오지 않습니다. 공개 GitHub 저장소여도 자동 노출하지 않습니다.
 - `published: false`여도 파일은 공개 저장소에 그대로 남습니다. 비공개 프로젝트는 플래그를 쓰지 말고 저장소에 넣지 않습니다.
-- `playUrl`이 없으면 Google Play 버튼은 비활성 상태로 표시되고 `status` 문구가 안내로 붙습니다.
+- `downloadUrl`은 Google Play에 올리지 않는 앱(데스크톱 앱 등)의 다운로드 주소입니다. `playUrl`이 없고 이 값이 있으면 다운로드 버튼으로 표시합니다.
+- 둘 다 없으면 Google Play 버튼은 비활성 상태로 표시되고 `status` 문구가 안내로 붙습니다.
 - `privacy`에는 `/privacy/kirok/`처럼 사이트 안 방침 경로를 넣습니다.
 - `highlights`는 `title`과 `text`를 가진 항목 배열이며 앱 상세의 기능 카드가 됩니다.
 - 본문 마크다운은 앱 상세 페이지 아래에 그대로 렌더링됩니다. 최신 버전·릴리스 날짜·링크는 GitHub API 최신값이 우선합니다.
@@ -71,6 +74,7 @@ npm run check     # 링크·방침 일치·민감정보 검사
 - 선정: 제외 뒤 ① `src/content/apps/<slug>.md`에 `published: true`로 등록된 앱, 또는 ② GitHub Release가 1개 이상이거나 저장소 topics에 `app` 또는 `homepage`가 있는 공개 저장소.
 - 기존 로컬 앱: 마크다운의 소개·기능·메타데이터는 유지하고 최신 버전·릴리스 날짜·릴리스 URL·첫 줄 요약만 GitHub API 최신값으로 바꿉니다. `kirok`의 로컬 개인정보처리방침 본문은 기존 파일을 그대로 유지합니다.
 - 신규 공개 앱: 로컬 마크다운이 없으면 저장소 이름·설명·topics·homepage·최신 Release로 홈 카드와 `/apps/<repo>/` 상세를 자동 생성합니다. 로컬 방침 파일이 없고 저장소 루트에 `PRIVACY_POLICY.md`가 있으면 빌드 시 가져와 `/privacy/<repo>/`를 생성하고 앱 상세에 연결합니다.
+- 신규 공개 앱의 본문: 저장소 `README.md`를 빌드 시 읽어 상세 페이지 본문으로 씁니다. 첫 제목인 H1은 빼고, 상대 링크와 이미지는 GitHub `blob`·`raw` 절대 주소로 바꾸며, 스크립트 등 허용하지 않은 HTML은 제거합니다. README가 없거나 조회·렌더링에 실패하면 빌드를 멈추지 않고 요약 본문을 보여 줍니다(예약 배포에서도 같습니다). `src/content/apps/<slug>.md`를 만들면 그 파일이 우선합니다.
 - 최근 기록: 공개 앱의 최신 릴리스가 `/notes/<앱>-<태그>/` 항목으로 홈 최근 기록과 `/notes/`에 최신순으로 합쳐집니다. 같은 앱·태그의 로컬 릴리스 노트(`releaseTag`)가 있으면 로컬 글을 우선해 중복을 피합니다.
 - 공개 저장소의 새 앱을 노출하려면 저장소를 Public으로 공개하고 topics에 `app` 또는 `homepage`를 넣거나 Release를 발행하면 됩니다. 홈페이지 코드는 수정하지 않아도 됩니다.
 - 연결 오류와 5xx 응답은 최대 3번까지 시도합니다. 그래도 실패하거나 rate limit이면 자동 수집 결과를 비우고 로컬 `src/content/` 앱·글·방침만으로 빌드합니다.

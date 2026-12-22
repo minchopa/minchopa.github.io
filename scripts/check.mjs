@@ -54,6 +54,7 @@ console.log('1. 빌드 산출물');
 const requiredFiles = [
   'dist/index.html',
   'dist/apps/kirok/index.html',
+  'dist/apps/hushbox/index.html',
   'dist/privacy/kirok/index.html',
   'dist/notes/index.html',
   'dist/404.html',
@@ -199,7 +200,6 @@ console.log('4. 비공개 이름·개인정보·시크릿 스캔');
 const privateHashLengths = new Map([
   [6, new Set(['1d791747dd6749667e62140bb61b9c16ad8bd1f59e48c4ca38ae3dcda1aa1487'])],
   [7, new Set([
-    '72ccb737d35ada3bdc8a404e700ef5cdc2fb240b8557037886a04cf76ff28336',
     'd921a3fdf6ae85a25d43a5c8414e8b896dd886b038a4a5213aa97cbb344d1a7a',
   ])],
   [13, new Set(['53882d1e29d14461884256ec0a294f881a88e7feee82dc52585eecba96cdc6db'])],

@@ -994,6 +994,10 @@ a {
   overflow-wrap: anywhere;
 }
 
+.readme-source {
+  margin-top: 10px;
+}
+
 .doc-source a {
   color: var(--link);
   text-decoration: none;
@@ -1089,6 +1093,32 @@ a {
   font-family: var(--font-mono);
   font-size: 0.86em;
   overflow-wrap: anywhere;
+}
+
+.prose pre {
+  margin: 0 0 18px;
+  padding: 16px 18px;
+  overflow-x: auto;
+  border-radius: 12px;
+  font-size: var(--type-small-size);
+  line-height: 1.55;
+}
+
+.prose pre code {
+  padding: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  overflow-wrap: normal;
+}
+
+.prose img {
+  max-width: 100%;
+  height: auto;
+}
+
+.prose li:has(> input[type="checkbox"]) {
+  list-style: none;
 }
 
 .prose hr {

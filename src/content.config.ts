@@ -17,6 +17,7 @@ const apps = defineCollection({
     status: z.string().min(1),
     repo: z.url(),
     playUrl: z.url().optional(),
+    downloadUrl: z.url().optional(),
     privacy: z.string().startsWith('/').optional(),
     featured: z.boolean(),
     published: z.boolean(),
@@ -87,6 +88,7 @@ const githubApps = defineCollection({
     releasePublishedAt: z.coerce.date().optional(),
     releaseUrl: z.url().optional(),
     releaseSummary: z.string().min(1).optional(),
+    readmeUrl: z.url().optional(),
   }),
 });
 

@@ -2,7 +2,7 @@
 import { site } from '../config/site';
 
 const path = Astro.url.pathname;
-const isApps = path.startsWith('/apps/');
+const isKirok = path.startsWith('/apps/kirok/');
 const isNotes = path.startsWith('/notes/');
 ---
 
@@ -11,7 +11,7 @@ const isNotes = path.startsWith('/notes/');
     <a class="brand" href="/" aria-label={`${site.name} 홈`}>{site.name}</a>
     <nav class="nav-links" aria-label="주요 메뉴">
       <a class="nav-link" href="/#projects">앱</a>
-      <a class:list={['nav-link', { current: isApps }]} href="/apps/kirok/" aria-current={isApps ? 'page' : undefined}>Kirok</a>
+      <a class:list={['nav-link', { current: isKirok }]} href="/apps/kirok/" aria-current={isKirok ? 'page' : undefined}>Kirok</a>
       <a class:list={['nav-link', { current: isNotes }]} href="/notes/" aria-current={isNotes ? 'page' : undefined}>기록</a>
       <a class="nav-link" href={site.githubUrl} target="_blank" rel="noopener noreferrer">GitHub</a>
     </nav>

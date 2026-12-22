@@ -1,19 +1,35 @@
 import type { Loader, LoaderContext } from 'astro/loaders';
-import { getGithubSnapshot } from './github';
+import { getGithubSnapshot, type GithubApp } from './github';
+import { prepareReadmeHtml } from './readme';
 
 async function storeEntry(
   context: LoaderContext,
   id: string,
   data: Record<string, unknown>,
-  body?: string,
+  body: string,
 ): Promise<void> {
   const parsedData = await context.parseData({ id, data });
-  const digest = context.generateDigest(JSON.stringify({ id, data: parsedData, body: body ?? '' }));
-  if (body !== undefined) {
-    const rendered = await context.renderMarkdown(body);
-    context.store.set({ id, data: parsedData, body, rendered, digest });
-  } else {
-    context.store.set({ id, data: parsedData, digest });
+  const digest = context.generateDigest(JSON.stringify({ id, data: parsedData, body }));
+  const rendered = await context.renderMarkdown(body);
+  context.store.set({ id, data: parsedData, body, rendered, digest });
+}
+
+/** README를 안전한 HTML로 렌더링합니다. 실패하면 undefined를 돌려 요약 본문을 쓰게 합니다. */
+async function renderReadme(context: LoaderContext, app: GithubApp) {
+  if (!app.readme) return undefined;
+  try {
+    const { html } = await context.renderMarkdown(app.readme.markdown);
+    const safeHtml = prepareReadmeHtml(html, {
+      fullName: app.fullName,
+      branch: app.defaultBranch,
+      path: app.readme.path,
+    });
+    // 이미지는 이미 절대 주소이므로 Astro 이미지 처리에 넘길 메타데이터는 남기지 않습니다.
+    return safeHtml ? { html: safeHtml } : undefined;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '알 수 없는 오류';
+    context.logger.warn(`${app.fullName} README 렌더링 실패, 요약 본문으로 표시: ${message}`);
+    return undefined;
   }
 }
 
@@ -82,7 +98,15 @@ export const githubAppsLoader: Loader = {
         data.releaseSummary = app.release.summary;
         if (app.release.name) data.releaseName = app.release.name;
       }
-      await storeEntry(context, app.id, data);
+      const rendered = await renderReadme(context, app);
+      if (rendered) data.readmeUrl = app.readme?.url;
+      const parsedData = await context.parseData({ id: app.id, data });
+      context.store.set({
+        id: app.id,
+        data: parsedData,
+        rendered,
+        digest: context.generateDigest(JSON.stringify({ data: parsedData, html: rendered?.html })),
+      });
     }
   },
 };

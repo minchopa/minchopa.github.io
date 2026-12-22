@@ -14,6 +14,12 @@ export interface GithubRelease {
   body: string;
 }
 
+export interface GithubReadme {
+  path: string;
+  markdown: string;
+  url: string;
+}
+
 export interface GithubApp {
   id: string;
   name: string;
@@ -27,6 +33,7 @@ export interface GithubApp {
   order: number;
   privacyPath?: string;
   release?: GithubRelease;
+  readme?: GithubReadme;
 }
 
 export interface GithubPrivacyDoc {
@@ -76,6 +83,7 @@ interface GithubContentPayload {
   type?: unknown;
   encoding?: unknown;
   content?: unknown;
+  path?: unknown;
 }
 
 interface LocalAppMeta {
@@ -282,6 +290,38 @@ function extractEffectiveDate(markdown: string): string | undefined {
   return undefined;
 }
 
+function decodeContent(file: GithubContentPayload | null): string {
+  if (!file || file.type !== 'file' || typeof file.content !== 'string') return '';
+  return Buffer.from(
+    file.encoding === 'base64' ? file.content.replace(/\s+/g, '') : file.content,
+    file.encoding === 'base64' ? 'base64' : 'utf8',
+  )
+    .toString('utf8')
+    .replace(/^\uFEFF/, '');
+}
+
+/** README는 부가 정보이므로 없거나 조회에 실패해도 빌드를 멈추지 않고 요약 본문을 씁니다. */
+async function fetchReadme(fullName: string, branch: string): Promise<GithubReadme | undefined> {
+  try {
+    const file = await githubFetchJson<GithubContentPayload>(repoApiPath(fullName, '/readme'), {
+      allow404: true,
+    });
+    const markdown = decodeContent(file);
+    const readmePath = typeof file?.path === 'string' && file.path ? file.path : 'README.md';
+    if (!markdown.trim() || !/\.(?:md|markdown)$/i.test(readmePath)) return undefined;
+    const encode = (value: string) => value.split('/').map(encodeURIComponent).join('/');
+    return {
+      path: readmePath,
+      markdown,
+      url: `https://github.com/${fullName}/blob/${encode(branch)}/${encode(readmePath)}`,
+    };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '알 수 없는 오류';
+    console.warn(`[github] ${fullName} README 조회 실패, 요약 본문으로 표시: ${message}`);
+    return undefined;
+  }
+}
+
 async function fetchGithubSnapshot(): Promise<GithubSnapshot> {
   const reposPayload = await githubFetchJson<unknown>(
     `/users/${encodeURIComponent(site.githubUsername)}/repos?type=public&per_page=100&sort=updated`,
@@ -382,32 +422,20 @@ async function fetchGithubSnapshot(): Promise<GithubSnapshot> {
         repoApiPath(repo.full_name, '/contents/PRIVACY_POLICY.md'),
         { allow404: true },
       );
-      if (
-        file &&
-        file.type === 'file' &&
-        typeof file.content === 'string' &&
-        file.content.length > 0
-      ) {
-        const markdown = Buffer.from(
-          file.content.replace(/\s+/g, ''),
-          file.encoding === 'base64' ? 'base64' : 'utf8',
-        )
-          .toString('utf8')
-          .replace(/^\uFEFF/, '');
-        if (markdown.trim()) {
-          remotePrivacy.push({
-            id,
-            repoName: repo.name,
-            fullName: repo.full_name,
-            defaultBranch,
-            title: extractPrivacyTitle(markdown, `${repo.name} 개인정보처리방침`),
-            effectiveDate: extractEffectiveDate(markdown),
-            markdown,
-            sourceUrl: `https://github.com/${repo.full_name}/blob/${defaultBranch}/PRIVACY_POLICY.md`,
-            repoUrl: repo.html_url,
-          });
-          hasRemotePrivacy = true;
-        }
+      const markdown = decodeContent(file);
+      if (markdown.trim()) {
+        remotePrivacy.push({
+          id,
+          repoName: repo.name,
+          fullName: repo.full_name,
+          defaultBranch,
+          title: extractPrivacyTitle(markdown, `${repo.name} 개인정보처리방침`),
+          effectiveDate: extractEffectiveDate(markdown),
+          markdown,
+          sourceUrl: `https://github.com/${repo.full_name}/blob/${defaultBranch}/PRIVACY_POLICY.md`,
+          repoUrl: repo.html_url,
+        });
+        hasRemotePrivacy = true;
       }
     }
 
@@ -424,6 +452,7 @@ async function fetchGithubSnapshot(): Promise<GithubSnapshot> {
       order: localApp?.order ?? 1000 + fallbackOrder,
       privacyPath: hasLocalPrivacy || hasRemotePrivacy ? `/privacy/${id}/` : undefined,
       release,
+      readme: localApp ? undefined : await fetchReadme(repo.full_name, defaultBranch),
     });
     fallbackOrder += 1;
   }

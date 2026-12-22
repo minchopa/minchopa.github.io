@@ -25,6 +25,7 @@ export interface SiteApp {
   homepage?: string;
   topics: string[];
   playUrl?: string;
+  downloadUrl?: string;
   privacy?: string;
   featured: boolean;
   order: number;
@@ -85,6 +86,7 @@ export async function getSiteApps(): Promise<SiteApp[]> {
     repo: app.data.repo,
     topics: [],
     playUrl: app.data.playUrl,
+    downloadUrl: app.data.downloadUrl,
     privacy: app.data.privacy,
     featured: app.data.featured,
     order: app.data.order,
@@ -132,6 +134,7 @@ export async function getSiteApps(): Promise<SiteApp[]> {
         homepage: entry.data.homepage,
         topics: entry.data.topics,
         playUrl: local.data.playUrl,
+        downloadUrl: local.data.downloadUrl,
         privacy,
         featured: local.data.featured,
         order: local.data.order,
