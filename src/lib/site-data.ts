@@ -1,4 +1,6 @@
 import { getCollection, getEntry } from 'astro:content';
+import { site } from '../config/site';
+import { githubRepoFullName } from './github';
 
 export interface SiteRelease {
   tag: string;
@@ -74,25 +76,23 @@ export async function getSiteApps(): Promise<SiteApp[]> {
   const meta = await getEntry('githubMeta', 'status');
   const isLive = meta?.data.mode === 'live';
 
-  if (!isLive) {
-    return localApps
-      .map<SiteApp>((app) => ({
-        id: app.id,
-        title: app.data.title,
-        tagline: app.data.tagline,
-        version: app.data.version,
-        status: app.data.status,
-        repo: app.data.repo,
-        topics: [],
-        playUrl: app.data.playUrl,
-        privacy: app.data.privacy,
-        featured: app.data.featured,
-        order: app.data.order,
-        highlights: app.data.highlights ?? [],
-        source: 'local',
-      }))
-      .sort(compareApps);
-  }
+  const localOnly = (app: (typeof localApps)[number]): SiteApp => ({
+    id: app.id,
+    title: app.data.title,
+    tagline: app.data.tagline,
+    version: app.data.version,
+    status: app.data.status,
+    repo: app.data.repo,
+    topics: [],
+    playUrl: app.data.playUrl,
+    privacy: app.data.privacy,
+    featured: app.data.featured,
+    order: app.data.order,
+    highlights: app.data.highlights ?? [],
+    source: 'local',
+  });
+
+  if (!isLive) return localApps.map(localOnly).sort(compareApps);
 
   const [githubApps, localPrivacy] = await Promise.all([
     meta.data.appCount > 0 ? getCollection('githubApps') : Promise.resolve([]),
@@ -157,6 +157,16 @@ export async function getSiteApps(): Promise<SiteApp[]> {
         release,
       });
     }
+  }
+
+  // 다른 계정·다른 호스팅의 앱은 공개 저장소 목록에 없으므로 로컬 정보로 보여 줍니다.
+  // 이 계정의 저장소인데 목록에 없으면 비공개·보관·삭제된 것이라 계속 숨깁니다.
+  const shown = new Set(apps.map((app) => app.id.toLowerCase()));
+  const ownPrefix = `${site.githubUsername.toLowerCase()}/`;
+  for (const local of localApps) {
+    if (shown.has(local.id.toLowerCase())) continue;
+    if (githubRepoFullName(local.data.repo)?.startsWith(ownPrefix)) continue;
+    apps.push(localOnly(local));
   }
 
   return apps.sort(compareApps);

@@ -28,6 +28,8 @@ jobs:
           node-version: 24
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 예약 실행에서 API가 실패하면 배포하지 않고 기존 사이트를 유지합니다.
+          GITHUB_SNAPSHOT_REQUIRED: ${{ github.event_name == 'schedule' }}
   deploy:
     needs: build
     runs-on: ubuntu-latest

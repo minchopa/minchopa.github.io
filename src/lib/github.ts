@@ -80,6 +80,7 @@ interface GithubContentPayload {
 
 interface LocalAppMeta {
   id: string;
+  repoFullName?: string;
   published: boolean;
   order: number;
 }
@@ -97,6 +98,14 @@ const globalStore = globalThis as typeof globalThis & {
   __minchopaGithubSnapshot?: Promise<GithubSnapshot>;
 };
 
+/** `https://github.com/<owner>/<repo>` 주소에서 소문자 `owner/repo`를 꺼냅니다. */
+export function githubRepoFullName(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const match = value.trim().match(/^https?:\/\/(?:www\.)?github\.com\/([^/?#]+)\/([^/?#]+)/i);
+  if (!match) return undefined;
+  return `${match[1]}/${match[2].replace(/\.git$/i, '')}`.toLowerCase();
+}
+
 function readLocalAppMeta(): Map<string, LocalAppMeta> {
   const appsDir = path.resolve(process.cwd(), 'src/content/apps');
   const apps = new Map<string, LocalAppMeta>();
@@ -109,6 +118,7 @@ function readLocalAppMeta(): Map<string, LocalAppMeta> {
       const { frontmatter } = parseFrontmatter(raw);
       apps.set(id.toLowerCase(), {
         id,
+        repoFullName: githubRepoFullName(frontmatter.repo),
         published: frontmatter.published === true,
         order: typeof frontmatter.order === 'number' ? frontmatter.order : 0,
       });
@@ -155,20 +165,32 @@ function isExcludedRepo(repo: GithubRepo): boolean {
   );
 }
 
+const MAX_ATTEMPTS = 3;
+
+async function fetchWithRetry(pathname: string): Promise<Response> {
+  for (let attempt = 1; ; attempt += 1) {
+    let failure: string;
+    try {
+      const response = await fetch(`${API_BASE}${pathname}`, {
+        headers: API_HEADERS,
+        signal: AbortSignal.timeout(10000),
+      });
+      if (response.status < 500 || attempt >= MAX_ATTEMPTS) return response;
+      failure = `HTTP ${response.status}`;
+    } catch (error) {
+      failure = error instanceof Error ? error.message : '알 수 없는 네트워크 오류';
+      if (attempt >= MAX_ATTEMPTS) throw new Error(`GitHub API 연결 실패: ${failure}`);
+    }
+    console.warn(`[github] ${pathname} 재시도 ${attempt}/${MAX_ATTEMPTS - 1}: ${failure}`);
+    await new Promise((resolve) => setTimeout(resolve, attempt * 500));
+  }
+}
+
 async function githubFetchJson<T>(
   pathname: string,
   options: { allow404?: boolean } = {},
 ): Promise<T | null> {
-  let response: Response;
-  try {
-    response = await fetch(`${API_BASE}${pathname}`, {
-      headers: API_HEADERS,
-      signal: AbortSignal.timeout(10000),
-    });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : '알 수 없는 네트워크 오류';
-    throw new Error(`GitHub API 연결 실패: ${message}`);
-  }
+  const response = await fetchWithRetry(pathname);
 
   if (options.allow404 && response.status === 404) return null;
   if (!response.ok) {
@@ -269,6 +291,11 @@ async function fetchGithubSnapshot(): Promise<GithubSnapshot> {
   }
 
   const localApps = readLocalAppMeta();
+  const localAppsByRepo = new Map(
+    [...localApps.values()].flatMap((app) =>
+      app.repoFullName ? [[app.repoFullName, app] as const] : [],
+    ),
+  );
   const localPrivacyIds = readLocalPrivacyIds();
   const repos = reposPayload.filter(isGithubRepo);
   const candidates = repos.filter((repo) => !isExcludedRepo(repo));
@@ -277,7 +304,9 @@ async function fetchGithubSnapshot(): Promise<GithubSnapshot> {
   let fallbackOrder = 0;
 
   for (const repo of candidates) {
-    const localApp = localApps.get(repo.name.toLowerCase());
+    // 파일 이름이 저장소 이름과 달라도 프런트매터의 repo 주소로 같은 앱을 찾습니다.
+    const localApp =
+      localAppsByRepo.get(repo.full_name.toLowerCase()) ?? localApps.get(repo.name.toLowerCase());
     if (localApp && !localApp.published) continue;
 
     const topics = Array.isArray(repo.topics)
@@ -419,6 +448,10 @@ export function getGithubSnapshot(): Promise<GithubSnapshot> {
   if (!globalStore.__minchopaGithubSnapshot) {
     globalStore.__minchopaGithubSnapshot = fetchGithubSnapshot().catch((error: unknown) => {
       const message = error instanceof Error ? error.message : '알 수 없는 오류';
+      if (process.env.GITHUB_SNAPSHOT_REQUIRED === 'true') {
+        // 예약 배포에서 폴백하면 자동 생성 페이지가 사라진 사이트로 덮어씁니다.
+        throw new Error(`GitHub 공개 API 조회 실패로 배포를 중단합니다: ${message}`);
+      }
       console.warn(`[github] GitHub 공개 API 조회 실패, 로컬 콘텐츠로 폴백: ${message}`);
       return {
         mode: 'fallback' as const,
