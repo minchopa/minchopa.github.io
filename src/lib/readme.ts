@@ -10,6 +10,50 @@ export interface ReadmeSource {
 
 const ANCHOR_PREFIX = 'readme-';
 const HEADINGS = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+const ALLOWED_TAGS = [
+  ...HEADINGS,
+  'p', 'div', 'span', 'section', 'blockquote', 'pre', 'hr', 'br',
+  'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'input',
+  'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
+  'a', 'img', 'picture', 'source', 'figure', 'figcaption',
+  'strong', 'b', 'em', 'i', 'u', 's', 'del', 'ins', 'mark', 'small', 'sub', 'sup',
+  'code', 'kbd', 'samp', 'var', 'abbr', 'q', 'cite', 'details', 'summary',
+];
+const ALLOWED_ATTRIBUTES: sanitizeHtml.IOptions['allowedAttributes'] = {
+  '*': ['id', 'align'],
+  a: ['href', 'title', 'aria-label'],
+  img: ['src', 'srcset', 'alt', 'title', 'width', 'height', 'loading'],
+  source: ['srcset', 'media', 'type', 'sizes'],
+  input: ['type', 'checked', 'disabled'],
+  ol: ['start', 'reversed'],
+  // style은 아래 allowedStyles에 규칙이 있는 태그에만 허용해야 임의 CSS가 통과하지 않습니다.
+  th: ['colspan', 'rowspan', 'scope', 'style'],
+  td: ['colspan', 'rowspan', 'style'],
+  pre: ['tabindex', 'style'],
+  span: ['style'],
+  details: ['open'],
+  abbr: ['title'],
+};
+const COLOR_STYLES = [/^#[0-9a-f]{3,8}$/i];
+// 코드 강조 색과 표 정렬만 남깁니다.
+const ALLOWED_STYLES: sanitizeHtml.IOptions['allowedStyles'] = {
+  pre: { color: COLOR_STYLES, 'background-color': COLOR_STYLES, 'overflow-x': [/^auto$/] },
+  span: { color: COLOR_STYLES, 'font-style': [/^italic$/], 'font-weight': [/^bold$/] },
+  th: { 'text-align': [/^(?:left|center|right)$/] },
+  td: { 'text-align': [/^(?:left|center|right)$/] },
+};
+
+/** 원격 마크다운 렌더링 결과처럼 신뢰할 수 없는 HTML에서 허용한 태그·속성만 남깁니다. */
+export function sanitizeMarkdownHtml(html: string): string | undefined {
+  const result = sanitizeHtml(html, {
+    allowedTags: ALLOWED_TAGS,
+    allowedAttributes: ALLOWED_ATTRIBUTES,
+    allowedStyles: ALLOWED_STYLES,
+    allowedSchemes: ['http', 'https', 'mailto'],
+    allowProtocolRelative: false,
+  }).trim();
+  return result || undefined;
+}
 
 function encodePath(value: string): string {
   return value.split('/').map(encodeURIComponent).join('/');
@@ -103,39 +147,10 @@ export function prepareReadmeHtml(html: string, source: ReadmeSource): string | 
     return { tagName: 'h2', attribs };
   };
 
-  const color = [/^#[0-9a-f]{3,8}$/i];
   const result = sanitizeHtml(html, {
-    allowedTags: [
-      ...HEADINGS,
-      'p', 'div', 'span', 'section', 'blockquote', 'pre', 'hr', 'br',
-      'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'input',
-      'table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td',
-      'a', 'img', 'picture', 'source', 'figure', 'figcaption',
-      'strong', 'b', 'em', 'i', 'u', 's', 'del', 'ins', 'mark', 'small', 'sub', 'sup',
-      'code', 'kbd', 'samp', 'var', 'abbr', 'q', 'cite', 'details', 'summary',
-    ],
-    allowedAttributes: {
-      '*': ['id', 'align'],
-      a: ['href', 'title', 'aria-label'],
-      img: ['src', 'srcset', 'alt', 'title', 'width', 'height', 'loading'],
-      source: ['srcset', 'media', 'type', 'sizes'],
-      input: ['type', 'checked', 'disabled'],
-      ol: ['start', 'reversed'],
-      // style은 아래 allowedStyles에 규칙이 있는 태그에만 허용해야 임의 CSS가 통과하지 않습니다.
-      th: ['colspan', 'rowspan', 'scope', 'style'],
-      td: ['colspan', 'rowspan', 'style'],
-      pre: ['tabindex', 'style'],
-      span: ['style'],
-      details: ['open'],
-      abbr: ['title'],
-    },
-    // 코드 강조 색과 표 정렬만 남깁니다.
-    allowedStyles: {
-      pre: { color, 'background-color': color, 'overflow-x': [/^auto$/] },
-      span: { color, 'font-style': [/^italic$/], 'font-weight': [/^bold$/] },
-      th: { 'text-align': [/^(?:left|center|right)$/] },
-      td: { 'text-align': [/^(?:left|center|right)$/] },
-    },
+    allowedTags: ALLOWED_TAGS,
+    allowedAttributes: ALLOWED_ATTRIBUTES,
+    allowedStyles: ALLOWED_STYLES,
     allowedSchemes: ['http', 'https', 'mailto'],
     allowProtocolRelative: false,
     transformTags: {
