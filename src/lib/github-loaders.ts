@@ -1,6 +1,6 @@
 import type { Loader, LoaderContext } from 'astro/loaders';
 import { getGithubSnapshot, type GithubApp } from './github';
-import { prepareReadmeHtml } from './readme';
+import { prepareReadmeHtml, sanitizeMarkdownHtml } from './readme';
 
 async function storeEntry(
   context: LoaderContext,
@@ -11,7 +11,14 @@ async function storeEntry(
   const parsedData = await context.parseData({ id, data });
   const digest = context.generateDigest(JSON.stringify({ id, data: parsedData, body }));
   const rendered = await context.renderMarkdown(body);
-  context.store.set({ id, data: parsedData, body, rendered, digest });
+  const html = sanitizeMarkdownHtml(rendered.html) ?? '';
+  context.store.set({
+    id,
+    data: parsedData,
+    body,
+    rendered: { ...rendered, html },
+    digest,
+  });
 }
 
 /** README를 안전한 HTML로 렌더링합니다. 실패하면 undefined를 돌려 요약 본문을 쓰게 합니다. */
