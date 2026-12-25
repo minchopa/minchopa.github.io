@@ -14,7 +14,7 @@
 - 디자인 토큰: `DESIGN.md` (Apple 스타일)
 - 사용자 승인 목업: `minchopa-apple-pretendard-c3d4.html` (레이아웃·분위기 참고)
 - Kirok 기능 문구 원본: `../kirok-release/README.md`, `../kirok-release/CHANGELOG.md`
-- 개인정보처리방침 원본: `../kirok-release/PRIVACY_POLICY.md`, 커밋 `5bba214`
+- 개인정보처리방침 원본: 공개 저장소 `minchopa/kirok`의 `PRIVACY_POLICY.md`, 커밋 `6a8389f`
 
 ## 편집 소유자
 

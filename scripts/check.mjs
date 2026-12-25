@@ -189,10 +189,16 @@ if (!fs.existsSync(originalPath)) {
   if (missingHeadings.length === 0) pass('빌드된 방침 페이지에 8개 절 제목과 English summary 모두 존재');
   else fail(`빌드된 방침 페이지에서 빠진 제목: ${missingHeadings.join(', ')}`);
 
-  if (html.includes('시행일: 2026-12-20') && html.includes('<time datetime="2026-12-20">2026-12-20</time>')) {
-    pass('빌드된 방침 페이지에 시행일 2026-12-20 표시');
+  const effectiveDate = original.match(/^시행일: (\d{4}-\d{2}-\d{2})/m)?.[1];
+  if (!effectiveDate) {
+    fail('방침 원본에서 시행일을 찾을 수 없음');
+  } else if (
+    html.includes(`시행일: ${effectiveDate}`) &&
+    html.includes(`<time datetime="${effectiveDate}">${effectiveDate}</time>`)
+  ) {
+    pass(`빌드된 방침 페이지에 시행일 ${effectiveDate} 표시`);
   } else {
-    fail('빌드된 방침 페이지에 시행일 2026-12-20 표시가 없음');
+    fail(`빌드된 방침 페이지에 시행일 ${effectiveDate} 표시가 없음`);
   }
 }
 
