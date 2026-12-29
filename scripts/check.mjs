@@ -58,6 +58,8 @@ const requiredFiles = [
   'dist/privacy/kirok/index.html',
   'dist/notes/index.html',
   'dist/404.html',
+  'dist/calendar-lite/index.html',
+  'dist/calendar-lite/privacy/index.html',
 ];
 for (const relative of requiredFiles) {
   if (fs.existsSync(path.join(repoRoot, relative))) pass(`${relative} 존재`);
@@ -208,7 +210,6 @@ const privateHashLengths = new Map([
   [7, new Set([
     'd921a3fdf6ae85a25d43a5c8414e8b896dd886b038a4a5213aa97cbb344d1a7a',
   ])],
-  [13, new Set(['53882d1e29d14461884256ec0a294f881a88e7feee82dc52585eecba96cdc6db'])],
 ]);
 
 function scanPrivateNames(text) {

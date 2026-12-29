@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>calendar-lite 개인정보처리방침</title>
+<meta name="description" content="calendar-lite가 구글 계정 정보를 다루는 방법을 설명합니다.">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://minchopa.github.io/calendar-lite/privacy/">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+:root{--bg:#f5f5f7;--fg:#1d1d1f;--sub:#515154;--link:#0066cc;--line:rgba(0,0,0,.12)}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--fg:#f5f5f7;--sub:#a1a1a6;--link:#2997ff;--line:rgba(255,255,255,.18)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.65 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main,footer{max-width:720px;margin:0 auto;padding:0 20px}
+main{padding-top:56px}
+h1{font-size:36px;line-height:1.25;margin:0 0 12px}
+h2{font-size:24px;line-height:1.35;margin:44px 0 10px}
+.meta{color:var(--sub);margin:0 0 28px}
+ul{padding-left:1.2em}
+li{margin:6px 0}
+a{color:var(--link)}
+code{font-family:Consolas,ui-monospace,monospace;font-size:.92em}
+footer{margin-top:56px;padding-top:20px;padding-bottom:48px;border-top:1px solid var(--line);color:var(--sub);font-size:15px}
+</style>
+</head>
+<body>
+<main>
+<h1>calendar-lite 개인정보처리방침</h1>
+<p class="meta">시행일: <time datetime="2026-12-29">2026-12-29</time> · 운영자: minchopa</p>
+<p>calendar-lite는 사용자의 PC에서 동작하는 프로그램입니다. 개발자가 운영하는 서버가 없고, 광고·사용 통계·추적 기능이 없습니다. 개발자는 사용자의 정보를 받거나 볼 수 없습니다.</p>
+
+<h2>다루는 정보</h2>
+<p>사용자가 구글 계정을 연결하면 다음 정보를 구글에서 직접 가져옵니다.</p>
+<ul>
+<li>계정 이메일 주소</li>
+<li>캘린더 목록과 일정(제목, 시간, 장소, 설명, 알림 설정)</li>
+<li>할 일 목록과 할 일(제목, 메모, 마감일, 완료 여부)</li>
+</ul>
+
+<h2>사용 목적</h2>
+<p>가져온 정보는 달력과 할 일 표시, 검색, 일정 알림, 사용자가 요청한 추가·수정·삭제에만 씁니다. 광고나 인공지능(AI) 모델 학습에는 쓰지 않습니다.</p>
+
+<h2>저장 위치</h2>
+<ul>
+<li>로그인 토큰: Windows 자격 증명 관리자에 저장합니다.</li>
+<li>설정과 일정·할 일 사본: 사용자 PC의 <code>%APPDATA%\calendar-lite</code> 폴더에 저장합니다. 이 파일은 암호화하지 않으므로, 같은 Windows 계정으로 실행되는 다른 프로그램이 읽을 수 있습니다.</li>
+</ul>
+
+<h2>전송과 제공</h2>
+<p>프로그램은 구글의 로그인·캘린더·할 일 서버하고만 HTTPS로 통신합니다. 개발자나 다른 제3자에게 정보를 보내거나 팔지 않습니다.</p>
+
+<h2>보관과 삭제</h2>
+<ul>
+<li>메뉴에서 계정을 제거하면 토큰을 폐기하고 저장된 자격 증명을 지웁니다. 해당 계정의 사본은 다음 동기화 때 지워집니다.</li>
+<li>프로그램을 제거해도 설정 폴더와 토큰은 남습니다. 먼저 계정을 제거한 뒤 <code>%APPDATA%\calendar-lite</code> 폴더를 지우세요.</li>
+<li><a href="https://myaccount.google.com/connections">구글 계정의 연결된 앱 관리 화면</a>에서도 접근 권한을 해제할 수 있습니다.</li>
+</ul>
+
+<h2>Google API 데이터의 사용</h2>
+<p>calendar-lite가 Google API에서 받은 정보를 사용하는 방식은 제한적 사용(Limited Use) 요건을 포함한 <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>를 따릅니다.</p>
+
+<h2>방침 변경</h2>
+<p>방침이 바뀌면 이 페이지의 내용과 시행일을 고칩니다.</p>
+
+<h2>문의</h2>
+<p><a href="https://github.com/minchopa/minchopa.github.io/issues">GitHub 문의 페이지</a>에 남겨 주세요. 공개 페이지이므로 개인정보는 적지 마세요.</p>
+
+<h2 lang="en">English summary</h2>
+<p lang="en">calendar-lite runs on your PC. With your permission, it accesses your account email address, Google Calendar events and calendar list, and Google Tasks, only to show, search, edit and remind you of them. Login tokens are kept in Windows Credential Manager, and an unencrypted offline copy is kept in <code>%APPDATA%\calendar-lite</code>. Data is sent only to Google over HTTPS. The developer runs no server, receives no user data, and does not sell data or use it for advertising or AI training. Removing an account in the app revokes its token.</p>
+<p lang="en">calendar-lite's use of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+</main>
+<footer>
+<p><a href="/calendar-lite/">calendar-lite 소개</a></p>
+<p>calendar-lite는 Google이 만들거나 보증한 제품이 아닙니다.</p>
+</footer>
+</body>
+</html>
